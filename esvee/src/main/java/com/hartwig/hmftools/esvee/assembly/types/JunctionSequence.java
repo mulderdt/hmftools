@@ -9,6 +9,10 @@ import java.util.List;
 import com.hartwig.hmftools.common.codon.Nucleotides;
 import com.hartwig.hmftools.common.genome.region.Orientation;
 
+//for debugging purple issue
+import com.hartwig.hmftools.esvee.assembly.AssemblyStats;
+import static com.hartwig.hmftools.esvee.assembly.AssemblyConfig.SV_LOGGER;
+
 public class JunctionSequence
 {
     public final boolean Reversed;
@@ -230,9 +234,28 @@ public class JunctionSequence
         return !Reversed ? mJunctionIndex : BaseLength - mJunctionIndex - 1;
     }
 
-    public final String matchSequence()
-    {
-        return FullSequence.substring(mMatchSeqIndexStart, mMatchSeqIndexEnd + 1);
+// original
+//    public final String matchSequence()
+//    {
+//        return FullSequence.substring(mMatchSeqIndexStart, mMatchSeqIndexEnd + 1);
+//    }
+
+    //with graceful failure and logging for debugging purple issue
+    public final String matchSequence() {
+        int start = mMatchSeqIndexStart;
+        int end = mMatchSeqIndexEnd + 1;
+
+        if (start < 0 || end > FullSequence.length() || start >= end) {
+            // record failure
+            AssemblyStats.incrementInvalidMatchSequence();
+            SV_LOGGER.warn(
+                "Skipping invalid match sequence bounds: start={}, end={}, seqLength={}",
+                start, end, FullSequence.length()
+            );
+            return "";  // or null if your caller handles null better
+        }
+
+        return FullSequence.substring(start, end);
     }
 
     public int matchSeqStartIndex() { return mMatchSeqIndexStart; }

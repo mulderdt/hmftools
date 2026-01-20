@@ -282,6 +282,22 @@ public final class AssemblyLinker
         String firstMatchSequence = firstSeq.matchSequence();
         int firstMatchSeqLength = firstMatchSequence.length();
 
+        // logging for purple issue debug
+        if (firstMatchSequence.isEmpty()) {
+            SV_LOGGER.warn(
+                "Invalid match sequence event: firstJunction={}, firstPos={}, secondJunction={}, secondPos={}, firstSeqLen={}, secondSeqLen={}, firstSeqBases={}, secondSeqBases={}",
+                first.junction().coords(),
+                first.junction().Position,
+                second.junction().coords(),
+                second.junction().Position,
+                firstSeq.FullSequence.length(),
+                secondSeq.FullSequence.length(),
+                firstSeq.FullSequence,
+                secondSeq.FullSequence
+            );
+        }
+        // end purple issue debug
+
         int firstSeqIndexInSecond = secondSeq.FullSequence.indexOf(firstMatchSequence);
 
         if(firstSeqIndexInSecond >= 0)
@@ -393,7 +409,7 @@ public final class AssemblyLinker
             return null;
 
         int topMatchLength = 0;
-        double topMatchMismatchPenalty = 0;
+        int topMatchMismatches = 0;
         int[] topMatchIndices = null;
 
         Set<Integer> testedOffsets = Sets.newHashSet();
@@ -431,15 +447,15 @@ public final class AssemblyLinker
             if(overlapLength < minOverlapLength)
                 continue;
 
-            double mismatchPenalty = SequenceCompare.compareSequences(
+            int mismatchCount = SequenceCompare.compareSequences(
                     firstSeq.bases(), firstSeq.baseQuals(), firstIndexStart, firstIndexEnd, firstSeq.repeatInfo(),
                     secondSeq.bases(), secondSeq.baseQuals(), secondIndexStart, secondIndexEnd, secondSeq.repeatInfo(),
                     PRIMARY_ASSEMBLY_MERGE_MISMATCH);
 
-            if(mismatchPenalty > PRIMARY_ASSEMBLY_MERGE_MISMATCH)
+            if(mismatchCount > PRIMARY_ASSEMBLY_MERGE_MISMATCH)
                 continue;
 
-            if(overlapLength > topMatchLength || (overlapLength == topMatchLength && mismatchPenalty < topMatchMismatchPenalty))
+            if(overlapLength > topMatchLength || (overlapLength == topMatchLength && mismatchCount < topMatchMismatches))
             {
                 // check that the matching section covers each sequence's ref bases as well as the extension bases
                 int minRefOverlapLength = MIN_VARIANT_LENGTH / 2;
@@ -460,7 +476,7 @@ public final class AssemblyLinker
 
             topMatchLength = overlapLength;
             topMatchIndices = new int[] {firstIndexStart, secondIndexStart, 0};
-            topMatchMismatchPenalty = mismatchPenalty;
+            topMatchMismatches = mismatchCount;
         }
 
         return topMatchIndices;
@@ -473,7 +489,7 @@ public final class AssemblyLinker
             return null;
 
         int topMatchLength = 0;
-        double topMatchMismatchPenalty = 0;
+        int topMatchMismatches = 0;
         int[] topMatchIndices = null;
 
         Set<Integer> testedOffsets = Sets.newHashSet();
@@ -526,12 +542,12 @@ public final class AssemblyLinker
             if(overlapLength < minOverlapLength)
                 continue;
 
-            double mismatchPenalty = SequenceCompare.compareSequences(
+            int mismatchCount = SequenceCompare.compareSequences(
                     firstSeq.bases(), firstSeq.baseQuals(), firstIndexStart, firstIndexEnd, firstSeq.repeatInfo(),
                     secondSeq.bases(), secondSeq.baseQuals(), secondIndexStart, secondIndexEnd, secondSeq.repeatInfo(),
                     PRIMARY_ASSEMBLY_MERGE_MISMATCH);
 
-            if(mismatchPenalty > PRIMARY_ASSEMBLY_MERGE_MISMATCH)
+            if(mismatchCount > PRIMARY_ASSEMBLY_MERGE_MISMATCH)
                 continue;
 
             // try to extend the matched sequence in both directions
@@ -542,11 +558,11 @@ public final class AssemblyLinker
             secondIndexStart -= matchExtensions[0];
             overlapLength += matchExtensions[0] + matchExtensions[1];
 
-            if(overlapLength > topMatchLength || (overlapLength == topMatchLength && mismatchPenalty < topMatchMismatchPenalty))
+            if(overlapLength > topMatchLength || (overlapLength == topMatchLength && mismatchCount < topMatchMismatches))
             {
                 topMatchLength = overlapLength;
                 topMatchIndices = new int[] {firstIndexStart, secondIndexStart, 0};
-                topMatchMismatchPenalty = mismatchPenalty;
+                topMatchMismatches = mismatchCount;
             }
         }
 

@@ -9,6 +9,9 @@ import java.util.NoSuchElementException;
 import java.util.Queue;
 import java.util.concurrent.ConcurrentLinkedQueue;
 
+//added for debugging purple issue
+import java.util.concurrent.atomic.AtomicBoolean;
+
 import com.google.common.collect.Lists;
 import com.hartwig.hmftools.esvee.assembly.AssemblyConfig;
 import com.hartwig.hmftools.esvee.assembly.read.BamReader;
@@ -17,12 +20,18 @@ import com.hartwig.hmftools.esvee.assembly.types.PhaseGroup;
 import com.hartwig.hmftools.esvee.assembly.types.ThreadTask;
 import com.hartwig.hmftools.common.perf.TaskQueue;
 
+//added for debugging purple issue
+import com.hartwig.hmftools.esvee.assembly.AssemblyStats;
+
 public class PhaseSetTask extends ThreadTask
 {
     private final AssemblyConfig mConfig;
     private final TaskQueue mPhaseGroups;
 
     private final RemoteReadExtractor mRemoteReadExtractor;
+
+    //added for debugging purple issue
+    private static final AtomicBoolean SUMMARY_LOGGED = new AtomicBoolean(false);
 
     public PhaseSetTask(final AssemblyConfig config, final BamReader bamReader, TaskQueue phaseGroups)
     {
@@ -70,10 +79,7 @@ public class PhaseSetTask extends ThreadTask
                 PhaseGroup phaseGroup = (PhaseGroup)mPhaseGroups.removeItem();
 
                 if(mConfig.PhaseProcessingLimit > 0 && phaseGroup.assemblyCount() > mConfig.PhaseProcessingLimit)
-                {
-                    SV_LOGGER.debug("phase group({}) above processing limited, skipped", phaseGroup);
                     continue;
-                }
 
                 mPerfCounter.start();
 
@@ -101,6 +107,15 @@ public class PhaseSetTask extends ThreadTask
             }
             catch(NoSuchElementException e)
             {
+             	 // add this section for purple issue debug
+                 if(SUMMARY_LOGGED.compareAndSet(false, true))
+                 {
+                    SV_LOGGER.info(
+                        "Assembly completed with {} invalid matchSequence events",
+                        AssemblyStats.invalidMatchSequenceCount()
+                    );
+                  }
+                 // end added section for purple issue debug
                 SV_LOGGER.trace("all phase tasks complete");
                 break;
             }
